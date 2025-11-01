@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlashDrop — Fast File Transfer</title>
+  <style>
+    body {
+      background: radial-gradient(circle at top, #0a0a0a, #141414);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: "Poppins", sans-serif;
+    }
+
+    .container {
+      width: 440px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 18px;
+      padding: 45px 35px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+
+    .title { font-size: 2rem; color: #00e1ff; font-weight: 700; margin-bottom: 10px; }
+    .subtitle { color: #aaa; margin-bottom: 20px; }
+
+    .upload-area {
+      border: 2px dashed rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 45px 20px;
+      background: rgba(255,255,255,0.06);
+      margin-bottom: 20px;
+    }
+
+    input[type=file] { display: none; }
+
+    .upload-label { cursor: pointer; color: #bbb; }
+    .file-name { color: #00e1ff; margin-top: 12px; }
+
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, #00e1ff, #007bff);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-top: 15px;
+    }
+    .btn:hover {
+      box-shadow: 0 0 15px #00e1ff;
+    }
+
+    .dropdown {
+      width: 100%;
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 1rem;
+    }
+
+    .dropdown option {
+      background: #111;
+      color: #fff;
+    }
+
+    .info-text { margin-top: 30px; color: #aaa; }
+
+    .ad-space {
+      margin-top: 25px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .ad-space video {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">FlashDrop</h1>
+    <p class="subtitle">Drop files • Generate code • Share instantly</p>
+
+    <div class="upload-area" id="uploadArea">
+      <label for="fileInput" class="upload-label">Click or Drop to Upload</label>
+      <input type="file" id="fileInput" />
+      <div class="file-name" id="fileName"></div>
+    </div>
+
+    <select id="limitSelect" class="dropdown">
+      <option value="1">1 person</option>
+      <option value="3">3 people</option>
+      <option value="5">5 people</option>
+      <option value="10">10 people</option>
+      <option value="unlimited">Unlimited</option>
+    </select>
+
+    <select id="durationSelect" class="dropdown">
+      <option value="30m">30 minutes</option>
+      <option value="1h">1 hour</option>
+      <option value="2h">2 hours</option>
+      <option value="6h">6 hours</option>
+      <option value="12h">12 hours</option>
+      <option value="24h">1 day</option>
+    </select>
+
+    <button class="btn" id="uploadBtn">Upload & Generate Code</button>
+
+    <div class="upload-area" style="margin-top:20px;">
+      <input type="text" id="codeInput" placeholder="Enter code to receive..." class="dropdown" />
+      <button class="btn" id="receiveBtn">Download</button>
+    </div>
+
+    <div class="ad-space">
+      <video autoplay muted loop playsinline>
+        <source src="placeholder.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <p class="info-text">Secure • Fast • Temporary Sharing</p>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const fileName = document.getElementById('fileName');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const codeInput = document.getElementById('codeInput');
+    const receiveBtn = document.getElementById('receiveBtn');
+
+    fileInput.addEventListener('change', () => {
+      fileName.textContent = fileInput.files[0]?.name || "";
+    });
+
+    uploadBtn.addEventListener('click', async () => {
+      if (!fileInput.files.length) return alert("Please select a file first.");
+      const file = fileInput.files[0];
+      const limit = document.getElementById('limitSelect').value;
+      const duration = document.getElementById('durationSelect').value;
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("limit", limit);
+      formData.append("duration", duration);
+
+      const res = await fetch("http://localhost:5000/upload", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        alert(`✅ File uploaded!\nCode: ${data.code}`);
+      } else {
+        alert("Upload failed.");
+      }
+    });
+
+    receiveBtn.addEventListener('click', async () => {
+      const code = codeInput.value.trim();
+      if (!code) return alert("Enter a valid code.");
+
+      const res = await fetch("http://localhost:5000/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        const a = document.createElement("a");
+        a.href = data.url;
+        a.download = data.name;
+        a.click();
+      } else {
+        alert(data || "Invalid code.");
+      }
+    });
+  </script>
+</body>
+</html>
